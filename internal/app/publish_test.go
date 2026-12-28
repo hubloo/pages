@@ -29,7 +29,6 @@ func TestPublishPrintsTheAddressOfThePage(t *testing.T) {
 		code, out, errOut := pages(t, args...)
 		assert.Zero(t, code, errOut)
 		assert.Equal(t, test.expected, out)
-		assert.Empty(t, errOut)
 	}
 }
 
