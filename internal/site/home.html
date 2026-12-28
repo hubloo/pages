@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{.Title}}</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --quiet: light-dark(#6b6f76, #9a9ea6);
+        --line: light-dark(#e6e7e9, #2c2e33);
+        --over: light-dark(#f5f6f7, #1e2024);
+      }
+      body {
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: 4rem 1.25rem;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+        color: light-dark(#17181a, #edeef0);
+        background: light-dark(#fff, #141518);
+      }
+      h1 {
+        margin: 0 0 1.5rem;
+        font-size: 1.5rem;
+        letter-spacing: -0.01em;
+      }
+      ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        border-top: 1px solid var(--line);
+      }
+      a {
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.75rem 0.5rem;
+        border-bottom: 1px solid var(--line);
+        color: inherit;
+        text-decoration: none;
+      }
+      a:hover,
+      a:focus-visible {
+        background: var(--over);
+      }
+      span {
+        overflow-wrap: anywhere;
+      }
+      time,
+      p {
+        color: var(--quiet);
+      }
+      time {
+        flex: none;
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>{{.Title}}</h1>
+    {{if .Pages}}
+    <ul>
+      {{range .Pages}}
+      <li>
+        <a href="{{.Link}}"><span>{{.Name}}</span><time>{{.Day}}</time></a>
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <p>No page yet.</p>
+    {{end}}
+  </body>
+</html>
