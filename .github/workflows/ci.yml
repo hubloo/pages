@@ -1,0 +1,106 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Runs every job on a branch, from the caches of main.
+  workflow_dispatch:
+
+concurrency:
+  # Each commit of main keeps its own run; a pull request keeps only its latest.
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Every job stays under two minutes: the jobs run side by side, each with only the tools it needs,
+# and the linter comes prebuilt rather than built from go.mod.
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          # The jobs would share one cache, of the first to end: it is for the tests, the longest.
+          cache: false
+      # The prebuilt golangci-lint of the version go.mod pins, rather than a build of it. install-only
+      # needs v9 of the action: an older one ignores it and runs the linter itself.
+      - id: golangci-lint
+        run: echo "version=$(awk '$1 == "github.com/golangci/golangci-lint/v2" { print $2 }' go.mod)" >> "$GITHUB_OUTPUT"
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: ${{ steps.golangci-lint.outputs.version }}
+          install-only: true
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The Go code, then the formatting of everything else.
+      - run: make lint GOLANGCI_LINT=golangci-lint
+
+  # The tests with the race detector and the coverage threshold, then the binary, built as make
+  # build makes it and run once.
+  test:
+    name: test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-26]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: make test
+      - run: |
+          make build
+          bin/pages version
+          bin/pages --help
+
+  # The commits of a pull request, as the commit-msg hook checks them, and none left to fold.
+  commitlint:
+    name: commitlint
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: pnpm exec commitlint --from "$BASE" --to "$HEAD"
+
+  # The release script, against throwaway repositories. On macOS, so that /bin/bash is the bash 3.2
+  # of every Mac the script cuts releases from.
+  release:
+    name: release
+    runs-on: macos-26
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: scripts/release_test.sh
