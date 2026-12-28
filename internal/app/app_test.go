@@ -54,7 +54,7 @@ func online(t *testing.T) string {
 func TestTheCommandsNeedAConfiguration(t *testing.T) {
 	online(t)
 	t.Setenv("PAGES_URL", "nowhere")
-	for _, args := range [][]string{{"serve"}, {"publish", "report.html"}} {
+	for _, args := range [][]string{{"serve"}, {"publish", "report.html"}, {"list"}, {"remove", "report"}} {
 		code, _, errOut := pages(t, args...)
 		assert.NotZero(t, code, args)
 		assert.Contains(t, errOut, "PAGES_URL", args)

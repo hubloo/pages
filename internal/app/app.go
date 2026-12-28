@@ -12,7 +12,7 @@ import (
 
 // Commands returns the commands of pages.
 func Commands() []*cobra.Command {
-	return []*cobra.Command{serveCommand(), publishCommand()}
+	return []*cobra.Command{serveCommand(), publishCommand(), listCommand(), removeCommand()}
 }
 
 // refusals are the errors that tell the user to ask for something else.
